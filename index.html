@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bancopoly Simple</title>
+    
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f0f4f8, #d9e2ec);
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #1a2a6c;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- CONTENEDOR PRINCIPAL --- */
+        #game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        /* --- PANELES DE JUGADOR --- */
+        #player-info {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .player-panel {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 4px solid transparent;
+            flex: 1;
+            min-width: 280px;
+            transition: all 0.3s ease;
+        }
+
+        .player-panel.active-player {
+            border-color: #4a90e2;
+            box-shadow: 0 6px 16px rgba(74, 144, 226, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .player-panel h2 {
+            margin-top: 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        #player0-info.active-player h2 { color: #d9534f; }
+        #player1-info.active-player h2 { color: #0275d8; }
+
+        .money {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #28a745;
+            margin: 10px 0;
+        }
+
+        .properties-list {
+            list-style-type: none;
+            padding: 0;
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+        }
+        .properties-list li {
+            background: #f9f9f9;
+            padding: 5px 8px;
+            border-radius: 4px;
+            margin-top: 5px;
+            border: 1px solid #ddd;
+        }
+
+        /* --- TABLERO DE JUEGO --- */
+        #board-area {
+            flex-basis: 700px;
+            display: flex;
+            justify-content: center;
+        }
+        
+        #board {
+            display: grid;
+            grid-template-columns: repeat(4, 150px);
+            grid-template-rows: repeat(4, 150px);
+            gap: 5px;
+            background: #cdd9e5;
+            border: 5px solid #aab8c5;
+            border-radius: 10px;
+            padding: 5px;
+        }
+
+        /* --- CASILLAS --- */
+        .square {
+            background: #fff;
+            border: 1px solid #b0c4de;
+            border-radius: 8px;
+            padding: 10px;
+            position: relative;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .square-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+        }
+        
+        .square-price {
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-align: center;
+            color: #555;
+        }
+
+        /* Estilo de propiedades */
+        .property .color-bar {
+            height: 20px;
+            width: 100%;
+            margin: -10px -10px 10px -10px;
+            border-radius: 7px 7px 0 0;
+        }
+        
+        /* Estilo de casillas especiales */
+        .special {
+            background: #e6f7ff;
+            font-weight: 700;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        /* --- POSICIONAMIENTO EN GRID --- */
+        #square-0  { grid-column: 1 / 2; grid-row: 1 / 2; }
+        #square-1  { grid-column: 2 / 3; grid-row: 1 / 2; }
+        #square-2  { grid-column: 3 / 4; grid-row: 1 / 2; }
+        #square-3  { grid-column: 4 / 5; grid-row: 1 / 2; }
+        #square-4  { grid-column: 4 / 5; grid-row: 2 / 3; }
+        #square-5  { grid-column: 4 / 5; grid-row: 3 / 4; }
+        #square-6  { grid-column: 4 / 5; grid-row: 4 / 5; }
+        #square-7  { grid-column: 3 / 4; grid-row: 4 / 5; }
+        #square-8  { grid-column: 2 / 3; grid-row: 4 / 5; }
+        #square-9  { grid-column: 1 / 2; grid-row: 4 / 5; }
+        #square-10 { grid-column: 1 / 2; grid-row: 3 / 4; }
+        #square-11 { grid-column: 1 / 2; grid-row: 2 / 3; }
+
+        /* --- ÁREA CENTRAL (CONTROLES Y LOG) --- */
+        #center-area {
+            grid-column: 2 / 4;
+            grid-row: 2 / 4;
+            background: #eef2f7;
+            border-radius: 8px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        #controls {
+            text-align: center;
+            width: 100%;
+        }
+
+        #dice-result {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #1a2a6c;
+            min-height: 50px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #4a90e2, #0056b3);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            margin-top: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #b0c4de;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        #pay-jail-btn {
+            background: linear-gradient(135deg, #f5a623, #d9534f);
+        }
+
+        #game-log {
+            width: 100%;
+            height: 150px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow-y: scroll;
+            padding: 10px;
+            font-size: 0.85rem;
+            margin-top: 15px;
+        }
+        #game-log p {
+            margin: 0 0 5px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed #eee;
+        }
+
+        /* --- FICHAS DE JUGADOR --- */
+        #player-tokens {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            right: 5px;
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .token {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .token-0 { background-color: #d9534f; } /* Rojo */
+        .token-1 { background-color: #0275d8; } /* Azul */
+
+        /* --- BORDES DE PROPIEDAD --- */
+        .owner-0 { border: 3px solid #d9534f; }
+        .owner-1 { border: 3px solid #0275d8; }
+
+        /* --- POPUP DE ACCIÓN --- */
+        #action-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            text-align: center;
+            border: 5px solid #4a90e2;
+        }
+        
+        #popup-message {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        #action-popup button {
+            margin: 0 10px;
+        }
+        
+        #pass-btn {
+            background: linear-gradient(135deg, #777, #555);
+        }
+        
+        #popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 99;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Bancopoly Simple (2 Jugadores)</h1>
+
+    <div id="player-info">
+        <div id="player0-info" class="player-panel">
+            <h2>Jugador 1 (Rojo)</h2>
+            <div class="money" id="player0-money">$1500</div>
+            <h3>Propiedades:</h3>
+            <ul class="properties-list" id="player0-properties"></ul>
+        </div>
+        <div id="player1-info" class="player-panel">
+            <h2>Jugador 2 (Azul)</h2>
+            <div class="money" id="player1-money">$1500</div>
+            <h3>Propiedades:</h3>
+            <ul class="properties-list" id="player1-properties"></ul>
+        </div>
+    </div>
+
+    <div id="board-area">
+        <div id="board">
+            <div class="square special" id="square-0"><div class="square-name">SALIDA</div><div id="player-tokens-0" class="player-tokens"></div></div>
+            <div class="square property" id="square-1">
+                <div class="color-bar" style="background-color: #8B4513;"></div>
+                <div class="square-name">Av. Café</div>
+                <div class="square-price">$60</div>
+                <div id="player-tokens-1" class="player-tokens"></div>
+            </div>
+            <div class="square property" id="square-2">
+                <div class="color-bar" style="background-color: #8B4513;"></div>
+                <div class="square-name">Av. Naranja</div>
+                <div class="square-price">$80</div>
+                <div id="player-tokens-2" class="player-tokens"></div>
+            </div>
+            <div class="square special" id="square-3"><div class="square-name">SUERTE</div><div id="player-tokens-3" class="player-tokens"></div></div>
+
+            <div class="square property" id="square-11">
+                <div class="color-bar" style="background-color: #ADD8E6;"></div>
+                <div class="square-name">Av. Celeste</div>
+                <div class="square-price">$200</div>
+                <div id="player-tokens-11" class="player-tokens"></div>
+            </div>
+            
+            <div id="center-area">
+                <div id="controls">
+                    <div id="dice-result">🎲</div>
+                    <button id="roll-btn">Tirar Dado</button>
+                    <button id="pay-jail-btn" class="hidden">Pagar Cárcel ($50)</button>
+                </div>
+                <div id="game-log">
+                    <p>¡Bienvenidos a Bancopoly Simple!</p>
+                </div>
+            </div>
+            
+            <div class="square property" id="square-4">
+                <div class="color-bar" style="background-color: #FF0000;"></div>
+                <div class="square-name">Av. Roja</div>
+                <div class="square-price">$100</div>
+                <div id="player-tokens-4" class="player-tokens"></div>
+            </div>
+
+            <div class="square property" id="square-10">
+                <div class="color-bar" style="background-color: #ADD8E6;"></div>
+                <div class="square-name">Av. Morada</div>
+                <div class="square-price">$180</div>
+                <div id="player-tokens-10" class="player-tokens"></div>
+            </div>
+            <div class="square property" id="square-5">
+                <div class="color-bar" style="background-color: #FF0000;"></div>
+                <div class="square-name">Av. Amarilla</div>
+                <div class="square-price">$120</div>
+                <div id="player-tokens-5" class="player-tokens"></div>
+            </div>
+
+            <div class="square special" id="square-9"><div class="square-name">VAYA A LA CÁRCEL</div><div id="player-tokens-9" class="player-tokens"></div></div>
+            <div class="square property" id="square-8">
+                <div class="color-bar" style="background-color: #0000FF;"></div>
+                <div class="square-name">Av. Azul</div>
+                <div class="square-price">$160</div>
+                <div id="player-tokens-8" class="player-tokens"></div>
+            </div>
+            <div class="square property" id="square-7">
+                <div class="color-bar" style="background-color: #008000;"></div>
+                <div class="square-name">Av. Verde</div>
+                <div class="square-price">$140</div>
+                <div id="player-tokens-7" class="player-tokens"></div>
+            </div>
+            <div class="square special" id="square-6"><div class="square-name">CÁRCEL (Visita)</div><div id="player-tokens-6" class="player-tokens"></div></div>
+        </div>
+    </div>
+
+    <div id="popup-overlay" class="hidden"></div>
+    <div id="action-popup" class="hidden">
+        <div id="popup-message"></div>
+        <button id="buy-btn">Comprar</button>
+        <button id="pass-btn">Pasar</button>
+    </div>
+
+    <script>
+        // --- DEFINICIÓN DEL JUEGO ---
+
+        // 1. ESTADO DEL JUEGO
+        let players = [
+            { name: 'Jugador 1', money: 1500, position: 0, inJail: false, properties: [] },
+            { name: 'Jugador 2', money: 1500, position: 0, inJail: false, properties: [] }
+        ];
+
+        const board = [
+            { name: "Salida", type: "special", action: "go" },
+            { name: "Av. Café", type: "property", price: 60, rent: 10, owner: null },
+            { name: "Av. Naranja", type: "property", price: 80, rent: 12, owner: null },
+            { name: "Suerte", type: "special", action: "chance" },
+            { name: "Av. Roja", type: "property", price: 100, rent: 15, owner: null },
+            { name: "Av. Amarilla", type: "property", price: 120, rent: 18, owner: null },
+            { name: "Cárcel (Visita)", type: "special", action: "jail-visit" },
+            { name: "Av. Verde", type: "property", price: 140, rent: 20, owner: null },
+            { name: "Av. Azul", type: "property", price: 160, rent: 22, owner: null },
+            { name: "Vaya a la Cárcel", type: "special", action: "go-to-jail" },
+            { name: "Av. Morada", type: "property", price: 180, rent: 25, owner: null },
+            { name: "Av. Celeste", type: "property", price: 200, rent: 30, owner: null }
+        ];
+
+        const chanceCards = [
+            { message: "¡Bono! Ganas $100", action: "money", amount: 100 },
+            { message: "Multa por exceso de velocidad. Pierdes $50", action: "money", amount: -50 },
+            { message: "Avanza a la Salida. Cobra $200", action: "move-to", position: 0 },
+            { message: "Error del banco a tu favor. Ganas $20", action: "money", amount: 20 },
+            { message: "Paga impuestos. Pierdes $75", action: "money", amount: -75 },
+            { message: "Visita al hospital. Pierdes $100", action: "money", amount: -100 }
+        ];
+
+        let currentPlayer = 0;
+        let gameInProgress = true;
+        let currentSquareForPurchase = null;
+
+        // 2. ELEMENTOS DEL DOM
+        const dom = {
+            playerPanels: [document.getElementById('player0-info'), document.getElementById('player1-info')],
+            moneyDisplays: [document.getElementById('player0-money'), document.getElementById('player1-money')],
+            propertiesLists: [document.getElementById('player0-properties'), document.getElementById('player1-properties')],
+            rollBtn: document.getElementById('roll-btn'),
+            payJailBtn: document.getElementById('pay-jail-btn'),
+            diceResult: document.getElementById('dice-result'),
+            gameLog: document.getElementById('game-log'),
+            popupOverlay: document.getElementById('popup-overlay'),
+            actionPopup: document.getElementById('action-popup'),
+            popupMessage: document.getElementById('popup-message'),
+            buyBtn: document.getElementById('buy-btn'),
+            passBtn: document.getElementById('pass-btn'),
+        };
+
+        // 3. FUNCIONES DEL JUEGO
+
+        /** Escribe un mensaje en el registro del juego */
+        function logMessage(message) {
+            const p = document.createElement('p');
+            p.innerHTML = message; // Usamos innerHTML para poder poner negritas
+            dom.gameLog.appendChild(p);
+            dom.gameLog.scrollTop = dom.gameLog.scrollHeight;
+        }
+
+        /** Actualiza toda la UI (dinero, propiedades, fichas) */
+        function updateUI() {
+            for (let i = 0; i < players.length; i++) {
+                const player = players[i];
+                // Actualizar dinero
+                dom.moneyDisplays[i].textContent = `$${player.money}`;
+                dom.moneyDisplays[i].style.color = player.money < 0 ? "#d9534f" : "#28a745";
+
+                // Actualizar lista de propiedades
+                dom.propertiesLists[i].innerHTML = '';
+                player.properties.forEach(propIndex => {
+                    const li = document.createElement('li');
+                    li.textContent = board[propIndex].name;
+                    dom.propertiesLists[i].appendChild(li);
+                });
+
+                // Actualizar panel activo
+                if (i === currentPlayer) {
+                    dom.playerPanels[i].classList.add('active-player');
+                } else {
+                    dom.playerPanels[i].classList.remove('active-player');
+                }
+            }
+            updatePlayerTokens();
+        }
+        
+        /** Mueve las fichas de los jugadores en el tablero */
+        function updatePlayerTokens() {
+            // Limpiar todas las fichas
+            document.querySelectorAll('.player-tokens').forEach(pt => pt.innerHTML = '');
+            
+            // Colocar las fichas
+            for (let i = 0; i < players.length; i++) {
+                const player = players[i];
+                const tokenDiv = document.createElement('div');
+                tokenDiv.className = `token token-${i}`;
+                document.getElementById(`player-tokens-${player.position}`).appendChild(tokenDiv);
+            }
+        }
+        
+        /** Pasa el turno al siguiente jugador */
+        function endTurn() {
+            if (!gameInProgress) return;
+
+            currentPlayer = (currentPlayer + 1) % players.length;
+            logMessage(`--- Es el turno de <strong>${players[currentPlayer].name}</strong> ---`);
+            
+            // Comprobar si el nuevo jugador está en la cárcel
+            if (players[currentPlayer].inJail) {
+                logMessage(`${players[currentPlayer].name} está en la cárcel. Paga $50 para salir y tirar.`);
+                dom.rollBtn.classList.add('hidden');
+                dom.payJailBtn.classList.remove('hidden');
+            } else {
+                dom.rollBtn.classList.remove('hidden');
+                dom.payJailBtn.classList.add('hidden');
+            }
+
+            updateUI();
+        }
+
+        /** Lógica para tirar el dado */
+        function rollDice() {
+            if (!gameInProgress) return;
+            
+            const roll = Math.floor(Math.random() * 6) + 1;
+            dom.diceResult.textContent = roll;
+            dom.rollBtn.disabled = true; // Desactivar botón mientras se procesa el turno
+            
+            const player = players[currentPlayer];
+            logMessage(`${player.name} saca un <strong>${roll}</strong>.`);
+            
+            // Usar setTimeout para dar una sensación de movimiento
+            setTimeout(() => {
+                movePlayer(player, roll);
+            }, 500);
+        }
+
+        /** Mueve al jugador y comprueba si pasa por "Salida" */
+        function movePlayer(player, roll) {
+            const oldPos = player.position;
+            player.position = (oldPos + roll) % board.length;
+            
+            logMessage(`${player.name} se mueve a <strong>${board[player.position].name}</strong>.`);
+            
+            // Comprobar si pasó por Salida
+            if (player.position < oldPos) {
+                logMessage(`¡${player.name} pasó por Salida! Cobra $200.`);
+                player.money += 200;
+            }
+            
+            updatePlayerTokens();
+            
+            // Usar setTimeout para procesar la casilla
+            setTimeout(() => {
+                handleSquareLanding(player);
+            }, 500);
+        }
+
+        /** Decide qué hacer al caer en una casilla */
+        function handleSquareLanding(player) {
+            const square = board[player.position];
+            
+            switch (square.type) {
+                case 'property':
+                    handleProperty(player, square, player.position);
+                    break;
+                case 'special':
+                    handleSpecial(player, square);
+                    break;
+            }
+        }
+
+        /** Lógica para casillas de propiedad */
+        function handleProperty(player, square, position) {
+            if (square.owner === null) {
+                // Propiedad sin dueño
+                if (player.money >= square.price) {
+                    showActionPopup(
+                        `¿Quieres comprar <strong>${square.name}</strong> por <strong>$${square.price}</strong>?`,
+                        position
+                    );
+                    // El turno termina cuando el jugador decide (comprar o pasar)
+                } else {
+                    logMessage(`${player.name} no tiene dinero para comprar ${square.name}.`);
+                    endTurn();
+                }
+            } else if (square.owner === currentPlayer) {
+                // El jugador cae en su propia propiedad
+                logMessage(`${player.name} está en su propiedad. ¡A salvo!`);
+                endTurn();
+            } else {
+                // Pagar alquiler
+                const owner = players[square.owner];
+                const rent = square.rent;
+                logMessage(`${player.name} paga <strong>$${rent}</strong> de alquiler a <strong>${owner.name}</strong>.`);
+                player.money -= rent;
+                owner.money += rent;
+                
+                checkBankrupt(player);
+                if (gameInProgress) {
+                    endTurn();
+                }
+            }
+        }
+
+        /** Lógica para casillas especiales */
+        function handleSpecial(player, square) {
+            switch (square.action) {
+                case 'go':
+                    logMessage(`${player.name} está en la Salida.`);
+                    endTurn();
+                    break;
+                case 'jail-visit':
+                    logMessage(`${player.name} está de visita en la cárcel.`);
+                    endTurn();
+                    break;
+                case 'chance':
+                    drawChanceCard(player);
+                    // drawChanceCard se encarga de llamar a endTurn()
+                    break;
+                case 'go-to-jail':
+                    logMessage(`¡${player.name} va directo a la cárcel! No cobra $200.`);
+                    goToJail(player);
+                    endTurn();
+                    break;
+            }
+        }
+
+        /** Mueve al jugador a la cárcel */
+        function goToJail(player) {
+            player.position = 6; // Posición de la casilla de la cárcel
+            player.inJail = true;
+            updatePlayerTokens();
+        }
+
+        /** Saca una carta de "Suerte" */
+        function drawChanceCard(player) {
+            const card = chanceCards[Math.floor(Math.random() * chanceCards.length)];
+            logMessage(`<strong>Suerte:</strong> ${card.message}`);
+            
+            if (card.action === 'money') {
+                player.money += card.amount;
+                checkBankrupt(player);
+            } else if (card.action === 'move-to') {
+                if (card.position === 0) { // Si es "Avanza a Salida"
+                    player.money += 200;
+                }
+                player.position = card.position;
+                updatePlayerTokens();
+            }
+            
+            if (gameInProgress) {
+                endTurn();
+            }
+        }
+
+        /** Muestra el popup para comprar */
+        function showActionPopup(message, position) {
+            currentSquareForPurchase = position;
+            dom.popupMessage.innerHTML = message;
+            dom.actionPopup.classList.remove('hidden');
+            dom.popupOverlay.classList.remove('hidden');
+        }
+
+        /** Oculta el popup */
+        function hideActionPopup() {
+            currentSquareForPurchase = null;
+            dom.actionPopup.classList.add('hidden');
+            dom.popupOverlay.classList.add('hidden');
+        }
+
+        /** Lógica del botón "Comprar" */
+        function buyProperty() {
+            const player = players[currentPlayer];
+            const square = board[currentSquareForPurchase];
+            
+            player.money -= square.price;
+            square.owner = currentPlayer;
+            player.properties.push(currentSquareForPurchase);
+            
+            document.getElementById(`square-${currentSquareForPurchase}`).classList.add(`owner-${currentPlayer}`);
+            
+            logMessage(`¡${player.name} ha comprado <strong>${square.name}</strong>!`);
+            
+            hideActionPopup();
+            endTurn();
+        }
+
+        /** Lógica del botón "Pasar" */
+        function passProperty() {
+            logMessage(`${players[currentPlayer].name} decide no comprar.`);
+            hideActionPopup();
+            endTurn();
+        }
+
+        /** Lógica del botón "Pagar Cárcel" */
+        function payJailFee() {
+            const player = players[currentPlayer];
+            
+            if (player.money < 50) {
+                logMessage(`${player.name} no tiene $50 para salir de la cárcel.`);
+                // No puede salir, no puede hacer nada. ¿Bancarrota?
+                // En esta versión simplificada, si no puede pagar, pierde el turno.
+                endTurn();
+                return;
+            }
+            
+            player.money -= 50;
+            player.inJail = false;
+            logMessage(`${player.name} paga $50 y sale de la cárcel. ¡Ahora puede tirar!`);
+            
+            dom.rollBtn.classList.remove('hidden');
+            dom.payJailBtn.classList.add('hidden');
+            dom.rollBtn.disabled = false; // Habilitar el dado para que tire en este turno
+            
+            checkBankrupt(player);
+            updateUI();
+        }
+
+        /** Comprueba si un jugador ha perdido */
+        function checkBankrupt(player) {
+            if (player.money < 0) {
+                logMessage(`¡<strong>${player.name}</strong> se ha quedado sin dinero!`);
+                const winner = players[(currentPlayer + 1) % players.length];
+                logMessage(`🎉 ¡<strong>${winner.name}</strong> GANA EL JUEGO! 🎉`);
+                gameInProgress = false;
+                dom.rollBtn.disabled = true;
+                dom.payJailBtn.disabled = true;
+            }
+        }
+
+        // 4. INICIALIZACIÓN
+        function initGame() {
+            logMessage(`Empieza <strong>${players[currentPlayer].name}</strong>.`);
+            dom.rollBtn.addEventListener('click', rollDice);
+            dom.payJailBtn.addEventListener('click', payJailFee);
+            dom.buyBtn.addEventListener('click', buyProperty);
+            dom.passBtn.addEventListener('click', passProperty);
+            
+            updateUI();
+        }
+        
+        // Iniciar el juego cuando el DOM esté cargado
+        document.addEventListener('DOMContentLoaded', initGame);
+
+    </script>
+</body>
+</html>
